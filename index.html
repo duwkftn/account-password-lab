@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>계정·비밀번호 설계 실습실</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="author" content="너구리 (ㄴㄱㄹ)">
+<!-- 계정·비밀번호 설계 실습실 · 제작: 너구리 (ㄴㄱㄹ) · 2026 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: 상단 탭 바 + 단일 작업 영역. 요구사항(2열 체크리스트) / 설계(매트릭스+편집기+점검표) / 시뮬레이터(슬라이더·공격시간 | 설정문구) */
+:root{
+  --bg:#EDF1F3; --surface:#FFFFFF; --sunken:#E3E9EC; --ink:#14212A; --muted:#566874; --line:#CDD7DC;
+  --accent:#0D6B70; --accent-ink:#FFFFFF; --accent-soft:#D5ECEC;
+  --ok:#2E7D46; --ok-soft:#DCEFE2; --warn:#A86B0C; --warn-soft:#F7EBD3; --crit:#B83A26; --crit-soft:#F6DFDA;
+  --code-bg:#17242C; --code-ink:#D7E3E8; --code-com:#7F97A3; --code-val:#7FE0D6; --code-key:#F2C879;
+  --f-body:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F171C; --surface:#16222A; --sunken:#1D2B34; --ink:#E1EAEE; --muted:#93A6B1; --line:#2A3A44;
+  --accent:#4DB6B4; --accent-ink:#06191A; --accent-soft:#18393B;
+  --ok:#6CC488; --ok-soft:#173322; --warn:#E2B04F; --warn-soft:#3A2D12; --crit:#F0806B; --crit-soft:#3E1D17;
+  --code-bg:#0A1115; --code-ink:#D7E3E8; --code-com:#6E8692; --code-val:#7FE0D6; --code-key:#F2C879;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F171C; --surface:#16222A; --sunken:#1D2B34; --ink:#E1EAEE; --muted:#93A6B1; --line:#2A3A44;
+  --accent:#4DB6B4; --accent-ink:#06191A; --accent-soft:#18393B;
+  --ok:#6CC488; --ok-soft:#173322; --warn:#E2B04F; --warn-soft:#3A2D12; --crit:#F0806B; --crit-soft:#3E1D17;
+  --code-bg:#0A1115; --code-ink:#D7E3E8; --code-com:#6E8692; --code-val:#7FE0D6; --code-key:#F2C879;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.3}
+code,pre,.mono{font-family:var(--f-mono)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+/* header */
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-block:18px 0}
+.brand{padding-bottom:14px;min-width:0}
+.brand h1{font-size:21px;font-weight:700;letter-spacing:-.01em}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:2px;overflow-x:auto;max-width:100%}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px 11px;display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--muted);font-weight:600}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .n{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--sunken);color:var(--muted);font-variant-numeric:tabular-nums}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.crit{background:var(--crit-soft);color:var(--crit)}
+
+main{padding-block:24px 56px}
+.panel-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:18px}
+.panel-head h2{font-size:19px}
+.panel-head p{margin:4px 0 0;color:var(--muted);max-width:62ch;font-size:14px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+
+/* ── 요구사항 ── */
+.progress{display:flex;align-items:center;gap:12px;min-width:240px}
+.bar{flex:1;height:8px;border-radius:99px;background:var(--sunken);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.progress b{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.req-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:20px}
+.req-group{min-width:0}
+.req-group>header{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px 8px}
+.req-group h3{font-size:15px}
+.req-list{list-style:none;margin:0;padding:0}
+.req{display:grid;grid-template-columns:28px 1fr;gap:0 6px;padding:12px 14px;border-top:1px solid var(--line)}
+.req:first-child{border-top:0}
+.req input[type=checkbox]{width:18px;height:18px;margin:4px 0 0;accent-color:var(--accent)}
+.req details{min-width:0}
+.req summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.req summary::-webkit-details-marker{display:none}
+.req .rid{font-family:var(--f-mono);font-size:12px;color:var(--muted);min-width:2.6em}
+.req .rt{font-weight:600}
+.req.done .rt{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.req .ref{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.req .chev{margin-left:auto;color:var(--muted);transition:transform .2s;font-size:12px}
+.req details[open] .chev{transform:rotate(90deg)}
+.req dl{display:grid;grid-template-columns:7.5em 1fr;gap:8px 12px;margin:12px 0 2px;font-size:14px}
+.req dt{color:var(--muted);font-size:12.5px;font-weight:600;padding-top:2px}
+.req dd{margin:0;min-width:0}
+.req dd.good{border-left:3px solid var(--ok);padding-left:10px}
+.req dd.bad{border-left:3px solid var(--crit);padding-left:10px}
+.req dd code{display:block;background:var(--sunken);padding:6px 10px;border-radius:6px;font-size:12.5px;overflow-x:auto;white-space:pre}
+.page-in{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.page-in input{font:inherit;font-family:var(--f-mono);font-size:13px;width:9em;padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.page-in small{color:var(--muted);font-size:12px}
+@media (max-width:520px){.req dl{grid-template-columns:1fr;gap:2px}.req dt{padding-top:8px}}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+
+/* ── 설계 ── */
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:var(--r);font-size:14px;margin-bottom:14px}
+.alert.warn{background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn)}
+.alert.ok{background:var(--ok-soft);color:var(--ink);border:1px solid var(--ok)}
+.alert .ico{font-weight:700;font-family:var(--f-mono);width:20px;height:20px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;margin-top:1px}
+.alert.warn .ico{background:var(--warn);color:var(--surface)} .alert.ok .ico{background:var(--ok);color:var(--surface)}
+.design-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media (max-width:980px){.design-grid{grid-template-columns:1fr}}
+.mx-scroll{overflow-x:auto}
+table.mx{border-collapse:separate;border-spacing:0;width:100%;min-width:760px;table-layout:fixed}
+.mx th,.mx td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:top}
+.mx thead th{font-size:12.5px;font-weight:600;color:var(--muted);text-align:left;padding:10px 10px 8px;background:var(--sunken)}
+.mx thead th .k{font-family:var(--f-mono);font-size:11px;display:block;color:var(--muted);opacity:.8}
+.mx thead th:first-child{width:128px}
+.mx tbody th{text-align:left;padding:10px;font-size:13.5px;background:var(--surface)}
+.mx tbody th .cnt{display:block;font-weight:400;font-size:11.5px;color:var(--muted);margin-top:2px}
+.mx tbody tr.empty th{background:var(--warn-soft);box-shadow:inset 3px 0 0 var(--warn)}
+.mx tbody tr.empty th .cnt{color:var(--warn);font-weight:600}
+.mx th:last-child,.mx td:last-child{border-right:0}
+.mx tbody tr:last-child>*{border-bottom:0}
+.cell{display:flex;flex-direction:column;gap:4px;align-items:flex-start;width:100%;min-height:76px;padding:8px;background:var(--surface);border:0;text-align:left}
+.cell:hover{background:var(--accent-soft)}
+.cell.sel{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.cell .add{color:var(--muted);font-size:12px;opacity:.7}
+.chip{display:inline-block;font-size:12px;line-height:1.35;padding:2px 7px;border-radius:4px;background:var(--sunken);border:1px solid var(--line);max-width:100%;overflow-wrap:anywhere}
+.cell .chip{background:var(--bg)}
+.editor{padding:16px;position:sticky;top:12px}
+.editor h3{font-size:15px}
+.editor .where{font-size:13px;color:var(--muted);margin:2px 0 12px}
+.editor .placed{display:flex;flex-wrap:wrap;gap:6px;min-height:28px;margin-bottom:14px}
+.editor .placed .chip{display:inline-flex;gap:6px;align-items:center;background:var(--accent-soft);border-color:var(--accent)}
+.editor .placed .chip button{border:0;background:none;padding:0 2px;color:var(--muted);font-size:14px;line-height:1}
+.cat{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.cat h4{margin:0 0 6px;font-size:12.5px;color:var(--muted);font-weight:600}
+.cat .opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{font-size:12.5px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.opt[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.custom{display:flex;gap:6px;margin-top:12px}
+.custom input{flex:1;min-width:0;font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.btn{font-size:13px;font-weight:600;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--surface)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn:hover{border-color:var(--accent)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+.sub{margin-top:28px}
+.sub>h3{font-size:16px;margin-bottom:4px}
+.sub>p{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.env-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.env{padding:14px 16px;min-width:0}
+.env header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.env h4{margin:0;font-size:14.5px}
+.env .desc{font-size:12.5px;color:var(--muted);margin:0 0 8px}
+.env label{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;padding:5px 0;border-top:1px dashed var(--line)}
+.env label input{margin-top:4px;accent-color:var(--accent);flex:none}
+.env label code{font-size:12px;background:var(--sunken);padding:0 4px;border-radius:3px}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.tool{padding:14px 16px;min-width:0}
+.tool label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.tool label span{font-family:var(--f-mono);color:var(--muted);font-weight:500;margin-right:6px}
+.tool select{width:100%;font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.tool p{font-size:13px;color:var(--muted);margin:8px 0 0}
+.tool p code{font-size:12px;color:var(--ink);background:var(--sunken);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+
+/* ── 시뮬레이터 ── */
+.sim-grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:980px){.sim-grid{grid-template-columns:1fr}}
+.ctrl{padding:6px 18px 16px}
+.presets{display:flex;gap:6px;flex-wrap:wrap;padding:12px 0 6px}
+.sl{padding:14px 0;border-bottom:1px solid var(--line)}
+.sl:last-of-type{border-bottom:0}
+.sl .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sl label{font-weight:600;font-size:14px}
+.sl output{font-family:var(--f-mono);font-size:15px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl .hint{font-size:12.5px;color:var(--muted);margin-top:2px}
+.sl input[type=range]{width:100%;accent-color:var(--accent);margin:8px 0 0}
+.attack{padding:16px 18px;margin-top:20px}
+.attack h3{font-size:15px;margin-bottom:2px}
+.attack .as{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.atk{padding:12px 0;border-top:1px solid var(--line)}
+.atk .head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.atk .name{font-weight:600;font-size:14px}
+.atk .time{font-family:var(--f-mono);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.atk .time.crit{color:var(--crit)} .atk .time.warn{color:var(--warn)} .atk .time.ok{color:var(--ok)}
+.atk .why{font-size:12.5px;color:var(--muted);margin-top:2px}
+.track{position:relative;height:10px;background:var(--sunken);border-radius:99px;margin-top:8px}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .25s}
+.track .fill.crit{background:var(--crit)} .track .fill.warn{background:var(--warn)} .track .fill.ok{background:var(--ok)}
+.track .vline{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.55}
+.scale{position:relative;height:16px;font-size:10.5px;color:var(--muted);font-family:var(--f-mono);margin-top:4px}
+.scale span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.scale span:first-child{transform:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.reuse{margin-top:12px;font-size:13px;padding:10px 12px;background:var(--sunken);border-radius:6px}
+.reuse b{font-family:var(--f-mono)}
+.cfgs{display:flex;flex-direction:column;gap:16px;min-width:0}
+.cfg{overflow:hidden;min-width:0}
+.cfg header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.cfg header h3{font-size:14px;font-family:var(--f-mono);font-weight:600}
+.cfg header .sub2{font-size:12px;color:var(--muted);font-family:var(--f-body);font-weight:400;margin-left:6px}
+.cfg header .act{display:flex;gap:6px;align-items:center}
+.cfg select{font:inherit;font-size:12.5px;padding:4px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.cfg pre{margin:0;padding:14px 16px;background:var(--code-bg);color:var(--code-ink);font-size:12.8px;line-height:1.65;overflow-x:auto;tab-size:4}
+.cfg pre .c{color:var(--code-com)} .cfg pre .k{color:var(--code-key)} .cfg pre .v{color:var(--code-val);font-weight:600}
+.cfg pre .v.flash{animation:flash .6s}
+@keyframes flash{from{background:rgba(127,224,214,.35)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){.cfg pre .v.flash{animation:none}.bar i,.track .fill{transition:none}}
+.copied{font-size:12px;color:var(--ok);font-weight:600}
+.mono-mark{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--surface);font-size:10.5px;font-weight:700;letter-spacing:-.04em;vertical-align:3px;margin-right:8px}
+.sign{border-top:1px solid var(--line);padding-block:16px 28px;color:var(--muted);font-size:12.5px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px}
+.sign b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="eyebrow">리눅스 서버 보안 · 계정 관리 실습</div>
+      <h1><span class="mono-mark" title="제작: 너구리" aria-label="너구리 이니셜">ㄴㄱㄹ</span>계정·비밀번호 설계 실습실</h1>
+      <p>요구사항 확인 → 설계 배치 → 정책 시뮬레이션과 설정문구 생성</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="패널">
+      <button class="tab" role="tab" id="tab-req" data-panel="req" aria-controls="p-req"><span class="n">1</span>요구사항 <span class="pill" id="chip-req"></span></button>
+      <button class="tab" role="tab" id="tab-design" data-panel="design" aria-controls="p-design"><span class="n">2</span>설계 <span class="pill" id="chip-design"></span></button>
+      <button class="tab" role="tab" id="tab-sim" data-panel="sim" aria-controls="p-sim"><span class="n">3</span>정책 시뮬레이터 <span class="pill" id="chip-sim"></span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 1. 요구사항 -->
+  <section id="p-req" role="tabpanel" aria-labelledby="tab-req">
+    <div class="panel-head">
+      <div>
+        <h2>보안 요구사항 체크리스트</h2>
+        <p>계정 관리 5개, 비밀번호 관리 5개 요건입니다. 항목을 펼치면 양호·취약 기준, 점검 명령, 조치 방법, 학습 모듈 쪽수가 나옵니다. 정책 시뮬레이터 값과 연결된 항목에는 충족 여부가 실시간으로 표시됩니다.</p>
+      </div>
+      <div class="progress"><div class="bar"><i id="req-bar"></i></div><b id="req-count">0 / 10</b></div>
+    </div>
+    <div class="req-cols">
+      <div class="req-group"><header><h3>계정 관리</h3><span class="pill" id="cnt-A"></span></header><ul class="req-list box" id="list-A"></ul></div>
+      <div class="req-group"><header><h3>비밀번호 관리</h3><span class="pill" id="cnt-P"></span></header><ul class="req-list box" id="list-P"></ul></div>
+    </div>
+    <p class="note">근거 코드는 KISA 「주요정보통신기반시설 기술적 취약점 분석·평가 방법 상세가이드」 Unix 서버 항목 번호입니다. 학습 모듈 쪽수는 예시값이므로 사용하는 교재에 맞게 입력칸에서 고쳐 쓰세요. 입력값은 이 브라우저에 저장됩니다.</p>
+  </section>
+
+  <!-- 2. 설계 -->
+  <section id="p-design" role="tabpanel" aria-labelledby="tab-design" hidden>
+    <div class="panel-head">
+      <div>
+        <h2>설계 매트릭스 <span class="pill">5 기술영역 × 6 단계</span></h2>
+        <p>칸을 클릭한 뒤 오른쪽 편집기에서 설계 항목을 골라 배치합니다. 한 칸에 여러 항목을 넣을 수 있고, 목록에 없는 항목은 직접 입력합니다. 처음 열면 예시 배치가 들어 있습니다.</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="mx-sample">예시 배치 불러오기</button>
+        <button class="btn" id="mx-clear">모두 비우기</button>
+      </div>
+    </div>
+    <div id="mx-alert"></div>
+    <div class="design-grid">
+      <div class="box mx-scroll"><table class="mx" id="mx"></table></div>
+      <aside class="box editor" id="editor" aria-live="polite"></aside>
+    </div>
+
+    <div class="sub">
+      <h3>구현 환경 점검표</h3>
+      <p>실습할 환경 유형별로 설정 적용 전에 확인할 사항입니다.</p>
+      <div class="env-grid" id="env"></div>
+    </div>
+
+    <div class="sub">
+      <h3>점검 도구 선택</h3>
+      <p>세 가지 역할에 쓸 도구를 하나씩 고릅니다.</p>
+      <div class="tool-grid" id="tools"></div>
+    </div>
+  </section>
+
+  <!-- 3. 시뮬레이터 -->
+  <section id="p-sim" role="tabpanel" aria-labelledby="tab-sim" hidden>
+    <div class="panel-head">
+      <div>
+        <h2>비밀번호 정책 시뮬레이터</h2>
+        <p>슬라이더 5개를 움직이면 공격 성공 예상 시간과 <code>/etc/login.defs</code>, PAM(pwquality·faillock·pwhistory), <code>sshd_config</code> 설정문구가 함께 바뀝니다.</p>
+      </div>
+    </div>
+    <div class="sim-grid">
+      <div>
+        <div class="box ctrl">
+          <div class="presets">
+            <button class="btn" data-preset="weak">취약 예시</button>
+            <button class="btn" data-preset="kisa">KISA 양호 기준</button>
+            <button class="btn" data-preset="strong">강화 정책</button>
+          </div>
+          <div class="sl"><div class="row"><label for="s-len">최소 길이</label><output id="o-len"></output></div>
+            <input type="range" id="s-len" min="6" max="20" step="1"><div class="hint" id="h-len"></div></div>
+          <div class="sl"><div class="row"><label for="s-cls">문자 종류</label><output id="o-cls"></output></div>
+            <input type="range" id="s-cls" min="1" max="4" step="1"><div class="hint" id="h-cls"></div></div>
+          <div class="sl"><div class="row"><label for="s-deny">잠금 임계값</label><output id="o-deny"></output></div>
+            <input type="range" id="s-deny" min="0" max="20" step="1"><div class="hint" id="h-deny"></div></div>
+          <div class="sl"><div class="row"><label for="s-rem">재사용 제한</label><output id="o-rem"></output></div>
+            <input type="range" id="s-rem" min="0" max="24" step="1"><div class="hint" id="h-rem"></div></div>
+          <div class="sl"><div class="row"><label for="s-max">유효기간</label><output id="o-max"></output></div>
+            <input type="range" id="s-max" min="0" max="365" step="5"><div class="hint" id="h-max"></div></div>
+        </div>
+
+        <div class="box attack">
+          <h3>공격 성공 예상 시간</h3>
+          <p class="as">계정 하나를 노릴 때 평균 소요 시간(전체 경우의 수의 절반). 막대는 로그 눈금이며, 세로선은 비밀번호 유효기간입니다.</p>
+          <div id="atk"></div>
+          <div class="scale" aria-hidden="true">
+            <span style="left:0">1초</span><span style="left:19.8%">1시간</span><span style="left:41.6%">1년</span><span style="left:58.3%">1천년</span><span style="left:91.6%">10억년</span>
+          </div>
+          <div class="legend"><span><i style="background:var(--crit)"></i>1일 안에 뚫림</span><span><i style="background:var(--warn)"></i>유효기간 안에 뚫림</span><span><i style="background:var(--ok)"></i>유효기간보다 오래 걸림</span></div>
+          <div class="reuse" id="reuse"></div>
+        </div>
+      </div>
+
+      <div class="cfgs">
+        <article class="box cfg">
+          <header><h3>/etc/login.defs<span class="sub2">신규 계정 기본값</span></h3><div class="act"><span class="copied" id="cp-defs"></span><button class="btn" data-copy="pre-defs">복사</button></div></header>
+          <pre id="pre-defs"></pre>
+        </article>
+        <article class="box cfg">
+          <header><h3>PAM<span class="sub2">pwquality · faillock · pwhistory</span></h3>
+            <div class="act"><select id="distro" aria-label="배포판"><option value="rhel">RHEL·Rocky 8/9</option><option value="deb">Ubuntu·Debian</option></select><span class="copied" id="cp-pam"></span><button class="btn" data-copy="pre-pam">복사</button></div></header>
+          <pre id="pre-pam"></pre>
+        </article>
+        <article class="box cfg">
+          <header><h3>sshd_config<span class="sub2">/etc/ssh/sshd_config.d/50-hardening.conf</span></h3><div class="act"><span class="copied" id="cp-ssh"></span><button class="btn" data-copy="pre-ssh">복사</button></div></header>
+          <pre id="pre-ssh"></pre>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap sign"><span>제작 <b>너구리 (ㄴㄱㄹ)</b></span><span>© 2026 너구리. 계정·비밀번호 설계 실습실</span></footer>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ───────── 저장 ───────── */
+const LS="acctpw-lab-v1";
+let saved={}; try{saved=JSON.parse(localStorage.getItem(LS))||{}}catch(e){}
+const SAMPLE_MX={"0,0":["root 원격 접속 차단"],"0,1":["비밀번호 복잡도 정책","최소 길이 정책"],"0,2":["SSH 키 인증 전환"],
+  "1,1":["비밀번호 유효기간","재사용 제한"],"1,4":["미사용 계정 정기 점검"],"1,5":["퇴직자 계정 즉시 잠금"],
+  "2,1":["계정 잠금 임계값"],"2,2":["세션 타임아웃","su 사용 그룹 제한"],"3,3":["fail2ban 차단 알림"],"3,4":["로그인 실패 로그 수집"]};
+const state={
+  req:saved.req||{A1:true,P2:true}, pages:saved.pages||{},
+  mx:saved.mx||JSON.parse(JSON.stringify(SAMPLE_MX)), sel:saved.sel||"4,1",
+  env:saved.env||{}, tools:saved.tools||{scan:"lynis",pw:"john",log:"faillock"},
+  sim:saved.sim||{len:8,cls:3,deny:5,rem:4,max:90}, distro:saved.distro||"rhel"
+};
+function save(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
+
+/* ───────── 요구사항 데이터 ───────── */
+const REQS=[
+ {id:"A1",g:"A",t:"root 계정 원격 접속 제한",ref:"U-01",page:"p.12–14",
+  good:"원격 터미널 서비스를 쓰지 않거나, SSH에서 root 직접 로그인을 차단한 경우 (PermitRootLogin no)",
+  bad:"SSH·Telnet으로 root 계정 직접 로그인이 허용된 경우",
+  cmd:"grep -Ei '^\\s*PermitRootLogin' /etc/ssh/sshd_config /etc/ssh/sshd_config.d/*.conf",
+  fix:"PermitRootLogin no 설정 → sshd -t 로 문법 확인 → systemctl reload sshd. 관리자는 일반 계정 로그인 후 sudo 사용.",
+  sim:s=>({ok:true,msg:"생성 설정에 포함"})},
+ {id:"A2",g:"A",t:"계정 잠금 임계값 설정",ref:"U-03",page:"p.15–18",
+  good:"로그인 실패 시 계정 잠금 임계값이 10회 이하로 설정된 경우",
+  bad:"잠금 임계값이 없거나 10회를 넘는 경우",
+  cmd:"grep -Ev '^#|^$' /etc/security/faillock.conf\nfaillock --user <계정>",
+  fix:"pam_faillock 적용, deny=5 · unlock_time=900 권장. 잠긴 계정은 faillock --user <계정> --reset 으로 해제.",
+  sim:s=>s.deny>=1&&s.deny<=10?{ok:true,msg:`deny=${s.deny}`}:{ok:false,msg:s.deny?`deny=${s.deny} (10 초과)`:"잠금 없음"}},
+ {id:"A3",g:"A",t:"root 이외 UID 0 금지",ref:"U-44",page:"p.19–20",
+  good:"root 외에 UID가 0인 계정이 없는 경우",
+  bad:"root 외에 UID 0 계정이 존재하는 경우",
+  cmd:"awk -F: '$3==0 {print $1}' /etc/passwd",
+  fix:"usermod -u <새 UID> <계정> 으로 UID 변경하거나 불필요하면 userdel 로 삭제."},
+ {id:"A4",g:"A",t:"불필요한 계정 제거",ref:"U-49",page:"p.21–23",
+  good:"lp, uucp, nuucp 같은 미사용 기본 계정과 퇴직·장기 미접속 계정이 없는 경우",
+  bad:"쓰지 않는 계정이 로그인 가능한 상태로 남아 있는 경우",
+  cmd:"cat /etc/passwd\nlastlog -b 90",
+  fix:"userdel <계정>, 보존이 필요하면 usermod -L <계정> 과 usermod -s /sbin/nologin <계정>."},
+ {id:"A5",g:"A",t:"세션 종료 시간 설정",ref:"U-54",page:"p.24–25",
+  good:"유휴 세션 자동 종료 시간(TMOUT)이 600초 이하로 설정된 경우",
+  bad:"TMOUT이 없거나 600초를 넘는 경우",
+  cmd:"grep -E 'TMOUT' /etc/profile /etc/profile.d/*.sh",
+  fix:"/etc/profile.d/tmout.sh 에 TMOUT=600; readonly TMOUT; export TMOUT 추가. SSH는 ClientAliveInterval로 보완."},
+ {id:"P1",g:"P",t:"비밀번호 복잡성 설정",ref:"U-02",page:"p.28–31",
+  good:"영문·숫자·특수문자 중 2종 이상 조합 시 10자 이상, 3종 이상 조합 시 8자 이상",
+  bad:"복잡성 규칙이 없거나 위 기준에 못 미치는 경우",
+  cmd:"grep -Ev '^#|^$' /etc/security/pwquality.conf",
+  fix:"pwquality.conf 에 minlen, minclass 설정, enforce_for_root 추가.",
+  sim:s=>((s.cls>=3&&s.len>=8)||(s.cls>=2&&s.len>=10))?{ok:true,msg:`${s.cls}종 ${s.len}자`}:{ok:false,msg:`${s.cls}종 ${s.len}자`}},
+ {id:"P2",g:"P",t:"비밀번호 최소 길이 설정",ref:"U-46",page:"p.32–33",
+  good:"비밀번호 최소 길이가 8자 이상인 경우",
+  bad:"최소 길이가 없거나 8자 미만인 경우",
+  cmd:"grep PASS_MIN_LEN /etc/login.defs\ngrep minlen /etc/security/pwquality.conf",
+  fix:"PAM을 쓰면 pwquality.conf 의 minlen 이 실제로 적용됨. login.defs PASS_MIN_LEN 도 같은 값으로 맞춤.",
+  sim:s=>s.len>=8?{ok:true,msg:`${s.len}자`}:{ok:false,msg:`${s.len}자`}},
+ {id:"P3",g:"P",t:"비밀번호 최대 사용기간 설정",ref:"U-47",page:"p.34–35",
+  good:"최대 사용기간이 90일 이하로 설정된 경우",
+  bad:"만료 설정이 없거나 90일을 넘는 경우",
+  cmd:"grep PASS_MAX_DAYS /etc/login.defs\nchage -l <계정>",
+  fix:"login.defs 는 새로 만드는 계정에만 적용됨. 기존 계정은 chage -M 90 <계정> 으로 따로 적용.",
+  sim:s=>s.max>=1&&s.max<=90?{ok:true,msg:`${s.max}일`}:{ok:false,msg:s.max?`${s.max}일`:"만료 없음"}},
+ {id:"P4",g:"P",t:"비밀번호 최소 사용기간 설정",ref:"U-48",page:"p.36",
+  good:"최소 사용기간이 1일 이상으로 설정된 경우",
+  bad:"최소 사용기간이 0이라 연속 변경으로 재사용 제한을 우회할 수 있는 경우",
+  cmd:"grep PASS_MIN_DAYS /etc/login.defs\nchage -l <계정>",
+  fix:"PASS_MIN_DAYS 1, 기존 계정은 chage -m 1 <계정>.",
+  sim:s=>({ok:true,msg:"PASS_MIN_DAYS 1 생성"})},
+ {id:"P5",g:"P",t:"최근 비밀번호 재사용 제한",ref:"권고",page:"p.37–38",
+  good:"최근 사용한 비밀번호 4개 이상을 다시 쓰지 못하게 설정된 경우",
+  bad:"이전 비밀번호를 바로 다시 쓸 수 있는 경우",
+  cmd:"grep -r pam_pwhistory /etc/pam.d/\nls -l /etc/security/opasswd",
+  fix:"pam_pwhistory remember=4 이상, enforce_for_root. /etc/security/opasswd 권한 600 확인.",
+  sim:s=>s.rem>=4?{ok:true,msg:`remember=${s.rem}`}:{ok:false,msg:s.rem?`remember=${s.rem}`:"제한 없음"}}
+];
+
+function renderReq(){
+  ["A","P"].forEach(g=>{
+    $("#list-"+g).innerHTML=REQS.filter(r=>r.g===g).map(r=>`
+     <li class="req" data-id="${r.id}">
+      <input type="checkbox" id="chk-${r.id}" aria-label="${esc(r.t)} 점검 완료">
+      <details id="det-${r.id}">
+       <summary><span class="rid">${r.id}</span><span class="rt">${esc(r.t)}</span><span class="ref">${r.ref==="권고"?"내부 권고":"KISA "+r.ref}</span><span class="simb" id="simb-${r.id}"></span><span class="chev" aria-hidden="true">▶</span></summary>
+       <dl>
+        <dt>양호 기준</dt><dd class="good">${esc(r.good)}</dd>
+        <dt>취약 기준</dt><dd class="bad">${esc(r.bad)}</dd>
+        <dt>점검 명령</dt><dd><code>${esc(r.cmd)}</code></dd>
+        <dt>조치 방법</dt><dd>${esc(r.fix)}</dd>
+        <dt>학습 모듈</dt><dd><span class="page-in"><input id="pg-${r.id}" value="${esc(state.pages[r.id]||r.page)}" aria-label="${esc(r.t)} 학습 모듈 쪽수"><small>쪽수 직접 수정 가능</small></span></dd>
+       </dl>
+      </details>
+     </li>`).join("");
+  });
+  REQS.forEach(r=>{
+    const c=$("#chk-"+r.id); c.checked=!!state.req[r.id];
+    c.addEventListener("change",()=>{state.req[r.id]=c.checked;save();updateReq()});
+    $("#pg-"+r.id).addEventListener("input",e=>{state.pages[r.id]=e.target.value;save()});
+  });
+  $("#det-A2").open=true;
+  updateReq();
+}
+function updateReq(){
+  let done=0;
+  REQS.forEach(r=>{const d=!!state.req[r.id]; if(d)done++; $(`.req[data-id="${r.id}"]`).classList.toggle("done",d)});
+  $("#req-count").textContent=`${done} / 10 점검`;
+  $("#req-bar").style.width=done*10+"%";
+  ["A","P"].forEach(g=>{const n=REQS.filter(r=>r.g===g&&state.req[r.id]).length; const p=$("#cnt-"+g); p.textContent=`${n}/5`; p.className="pill"+(n===5?" ok":"")});
+  const ch=$("#chip-req"); ch.textContent=`${done}/10`; ch.className="pill"+(done===10?" ok":"");
+}
+function updateReqSim(){
+  REQS.forEach(r=>{ const el=$("#simb-"+r.id); if(!r.sim){el.innerHTML="";return}
+    const v=r.sim(state.sim); el.innerHTML=`<span class="pill ${v.ok?"ok":"crit"}" title="정책 시뮬레이터 현재 값 기준">시뮬 ${v.ok?"충족":"미충족"} · ${esc(v.msg)}</span>`; });
+}
+
+/* ───────── 설계 매트릭스 ───────── */
+const AREAS=["인증","계정 수명주기","접근 통제","감사·로깅","저장·암호화"];
+const STAGES=["요구 분석","정책 정의","구성 설정","도구 적용","검증·점검","운영·개선"];
+const CATALOG=[
+ ["root 원격 접속 차단","비밀번호 복잡도 정책","최소 길이 정책","SSH 키 인증 전환","MFA(OTP) 도입"],
+ ["계정 생성 승인 절차","미사용 계정 정기 점검","퇴직자 계정 즉시 잠금","비밀번호 유효기간","재사용 제한"],
+ ["계정 잠금 임계값","sudo 권한 최소화","su 사용 그룹 제한","세션 타임아웃","UID 0 중복 금지"],
+ ["로그인 실패 로그 수집","lastlog·wtmp 점검","로그 중앙 수집(rsyslog)","fail2ban 차단 알림","auditd 감사 규칙"],
+ ["shadow 파일 사용","해시 알고리즘 SHA-512/yescrypt","shadow 권한 000/400","opasswd 권한 600","백업 파일 암호화"]
+];
+function cellKey(r,c){return r+","+c}
+function renderMx(){
+  const mx=$("#mx");
+  let h=`<thead><tr><th scope="col">기술영역 \\ 단계</th>${STAGES.map((s,i)=>`<th scope="col"><span class="k">S${i+1}</span>${s}</th>`).join("")}</tr></thead><tbody>`;
+  AREAS.forEach((a,r)=>{
+    const n=STAGES.reduce((t,_,c)=>t+(state.mx[cellKey(r,c)]||[]).length,0);
+    h+=`<tr class="${n?"":"empty"}"><th scope="row">${a}<span class="cnt">${n?`항목 ${n}개`:"비어 있음"}</span></th>`;
+    STAGES.forEach((_,c)=>{const k=cellKey(r,c), items=state.mx[k]||[];
+      h+=`<td><button class="cell${state.sel===k?" sel":""}" data-k="${k}" aria-label="${a} × ${STAGES[c]}, 항목 ${items.length}개">${items.length?items.map(i=>`<span class="chip">${esc(i)}</span>`).join(""):`<span class="add">+ 배치</span>`}</button></td>`});
+    h+="</tr>";
+  });
+  mx.innerHTML=h+"</tbody>";
+  mx.querySelectorAll(".cell").forEach(b=>b.addEventListener("click",()=>{state.sel=b.dataset.k;save();renderMx();renderEditor()}));
+  const empty=AREAS.filter((_,r)=>!STAGES.some((_,c)=>(state.mx[cellKey(r,c)]||[]).length));
+  const filled=Object.values(state.mx).filter(v=>v.length).length;
+  const total=Object.values(state.mx).reduce((t,v)=>t+v.length,0);
+  $("#mx-alert").innerHTML=empty.length
+   ?`<div class="alert warn" role="alert"><span class="ico">!</span><div><b>빈 기술영역 ${empty.length}곳: ${empty.join(", ")}</b><br>해당 영역에 설계 항목을 최소 1개 이상 배치하세요. 현재 ${total}개 항목, 30칸 중 ${filled}칸 사용.</div></div>`
+   :`<div class="alert ok"><span class="ico">✓</span><div><b>5개 기술영역 모두 설계 항목이 있습니다.</b> ${total}개 항목, 30칸 중 ${filled}칸 사용.</div></div>`;
+  const ch=$("#chip-design"); ch.textContent=empty.length?`경고 ${empty.length}`:"완료"; ch.className="pill "+(empty.length?"warn":"ok");
+}
+function renderEditor(){
+  const ed=$("#editor"); const [r,c]=state.sel.split(",").map(Number); const k=state.sel; const items=state.mx[k]||[];
+  const order=[r,...AREAS.map((_,i)=>i).filter(i=>i!==r)];
+  ed.innerHTML=`<div class="eyebrow">선택한 칸</div><h3>${AREAS[r]} × ${STAGES[c]}</h3><p class="where">S${c+1} 단계의 ${AREAS[r]} 영역에 넣을 설계 항목</p>
+   <div class="placed">${items.length?items.map((i,n)=>`<span class="chip">${esc(i)}<button data-rm="${n}" aria-label="${esc(i)} 빼기">×</button></span>`).join(""):`<span style="color:var(--muted);font-size:13px">아직 배치된 항목이 없습니다.</span>`}</div>
+   ${order.map((a,idx)=>`<div class="cat"><h4>${AREAS[a]}${idx===0?" · 이 영역 추천":""}</h4><div class="opts">${CATALOG[a].map(o=>`<button class="opt" data-opt="${esc(o)}" aria-pressed="${items.includes(o)}">${esc(o)}</button>`).join("")}</div></div>`).join("")}
+   <form class="custom" id="custom-f"><input id="custom-in" placeholder="직접 입력 (예: 관리자 계정 분리)" aria-label="설계 항목 직접 입력"><button class="btn primary">추가</button></form>`;
+  const set=v=>{if(v.length)state.mx[k]=v;else delete state.mx[k];save();renderMx();renderEditor()};
+  ed.querySelectorAll("[data-opt]").forEach(b=>b.addEventListener("click",()=>{const o=b.dataset.opt;set(items.includes(o)?items.filter(x=>x!==o):[...items,o])}));
+  ed.querySelectorAll("[data-rm]").forEach(b=>b.addEventListener("click",()=>set(items.filter((_,n)=>n!=b.dataset.rm))));
+  $("#custom-f").addEventListener("submit",e=>{e.preventDefault();const v=$("#custom-in").value.trim();if(v&&!items.includes(v))set([...items,v]);});
+}
+$("#mx-sample").addEventListener("click",()=>{state.mx=JSON.parse(JSON.stringify(SAMPLE_MX));save();renderMx();renderEditor()});
+$("#mx-clear").addEventListener("click",()=>{state.mx={};save();renderMx();renderEditor()});
+
+/* ───────── 구현 환경 · 도구 ───────── */
+const ENVS=[
+ {id:"onp",t:"온프레미스 단독 서버",d:"물리 서버 또는 사내 가상화 위의 리눅스",items:[
+  "PAM 스택 파일 위치 확인 (<code>system-auth</code> / <code>common-auth</code>)",
+  "authselect 또는 pam-auth-update 사용 여부 확인 (직접 편집 시 덮어쓰기 주의)",
+  "콘솔 직접 로그인 경로 확보 (잠금 시 복구용)",
+  "설정 파일 백업 후 변경 (<code>cp -a /etc/pam.d /root/pam.d.bak</code>)"]},
+ {id:"cloud",t:"클라우드 VM",d:"AWS·Azure·NCP 등 퍼블릭 클라우드 인스턴스",items:[
+  "보안 그룹에서 22번 포트 출발지 IP 제한",
+  "기본 계정(ec2-user, ubuntu 등)은 키 인증만 허용",
+  "cloud-init이 <code>sshd_config.d</code>를 덮어쓰는지 확인",
+  "직렬 콘솔 또는 세션 매니저 복구 경로 확인"]},
+ {id:"ctr",t:"컨테이너·실습 가상 환경",d:"Docker 또는 VirtualBox 실습 이미지",items:[
+  "이미지에 sshd와 PAM 모듈 포함 여부 확인",
+  "root 비밀번호 미설정 기본값 확인",
+  "설정 파일을 볼륨으로 마운트해 재시작 후 유지",
+  "변경 전 스냅샷 또는 이미지 커밋"]}
+];
+function renderEnv(){
+  $("#env").innerHTML=ENVS.map(e=>`<div class="box env"><header><h4>${e.t}</h4><span class="pill" id="envc-${e.id}"></span></header><p class="desc">${e.d}</p>
+    ${e.items.map((it,i)=>`<label><input type="checkbox" id="env-${e.id}-${i}" ${state.env[e.id+i]?"checked":""}><span>${it}</span></label>`).join("")}</div>`).join("");
+  ENVS.forEach(e=>e.items.forEach((_,i)=>$(`#env-${e.id}-${i}`).addEventListener("change",ev=>{state.env[e.id+i]=ev.target.checked;save();envCount()})));
+  envCount();
+}
+function envCount(){ENVS.forEach(e=>{const n=e.items.filter((_,i)=>state.env[e.id+i]).length;const p=$("#envc-"+e.id);p.textContent=`${n}/${e.items.length}`;p.className="pill"+(n===e.items.length?" ok":"")})}
+
+const TOOLS=[
+ {id:"scan",t:"취약점 점검",opts:{
+  lynis:["Lynis","리눅스 보안 감사 도구. 계정·PAM·SSH 항목을 한 번에 점검하고 hardening index를 줍니다.","lynis audit system"],
+  oscap:["OpenSCAP","SCAP 프로파일(CIS, STIG) 기준으로 점검하고 HTML 보고서를 만듭니다.","oscap xccdf eval --profile cis ..."],
+  kisa:["KISA 점검 스크립트","주요정보통신기반시설 가이드 U-항목 번호 기준으로 결과가 나옵니다.","sh unix_check.sh"],
+  own:["직접 작성 스크립트","요구사항 패널의 점검 명령을 묶어 셸 스크립트로 만듭니다.","bash check_account.sh"]}},
+ {id:"pw",t:"비밀번호 강도 검증",opts:{
+  john:["John the Ripper","shadow 해시를 사전·무차별 대입으로 시험해 약한 비밀번호를 찾습니다.","unshadow passwd shadow > h; john h"],
+  hashcat:["Hashcat","GPU로 해시를 크래킹합니다. sha512crypt는 모드 1800입니다.","hashcat -m 1800 h wordlist.txt"],
+  pwscore:["pwscore (libpwquality)","현재 pwquality 정책으로 비밀번호 점수를 0~100으로 매깁니다.","echo 'P@ssw0rd' | pwscore"],
+  crack:["cracklib-check","사전 단어 기반 약한 비밀번호 여부를 판정합니다.","echo 'qwer1234' | cracklib-check"]}},
+ {id:"log",t:"로그·차단",opts:{
+  faillock:["faillock + journalctl","PAM 잠금 상태와 인증 실패 로그를 직접 확인합니다.","faillock; journalctl -u sshd"],
+  f2b:["fail2ban","로그에서 반복 실패 IP를 찾아 방화벽으로 차단합니다.","fail2ban-client status sshd"],
+  auditd:["auditd","계정 파일 변경과 인증 이벤트를 감사 규칙으로 기록합니다.","auditctl -w /etc/shadow -p wa"],
+  rsyslog:["rsyslog 중앙 수집","여러 서버의 auth 로그를 로그 서버 한 곳에 모읍니다.","authpriv.* @@logsrv:514"]}}
+];
+function renderTools(){
+  $("#tools").innerHTML=TOOLS.map((t,i)=>`<div class="box tool"><label for="tool-${t.id}"><span>${i+1}</span>${t.t}</label>
+   <select id="tool-${t.id}">${Object.entries(t.opts).map(([k,v])=>`<option value="${k}" ${state.tools[t.id]===k?"selected":""}>${v[0]}</option>`).join("")}</select><p id="toold-${t.id}"></p></div>`).join("");
+  TOOLS.forEach(t=>{const s=$("#tool-"+t.id);const upd=()=>{const v=t.opts[s.value];$("#toold-"+t.id).innerHTML=`${esc(v[1])}<br><code>${esc(v[2])}</code>`};
+    s.addEventListener("change",()=>{state.tools[t.id]=s.value;save();upd()});upd();});
+}
+
+/* ───────── 시뮬레이터 ───────── */
+const CLS=[{n:26,l:"1종",d:"영문 소문자만 (26자)"},{n:52,l:"2종",d:"영문 대·소문자 (52자)"},{n:62,l:"3종",d:"영문 대·소문자 + 숫자 (62자)"},{n:94,l:"4종",d:"영문 대·소문자 + 숫자 + 특수문자 (94자)"}];
+const PRESETS={weak:{len:6,cls:1,deny:0,rem:0,max:0},kisa:{len:8,cls:3,deny:10,rem:4,max:90},strong:{len:14,cls:4,deny:5,rem:12,max:90}};
+const UNLOCK=900, ONLINE_RATE=10, GPU_RATE=2.5e6, DICT=10000;
+const S={len:"#s-len",cls:"#s-cls",deny:"#s-deny",rem:"#s-rem",max:"#s-max"};
+
+function dur(s){
+  if(!isFinite(s)) return "불가능";
+  if(s<1) return "1초 미만";
+  const Y=365.25*86400;
+  if(s<60) return Math.round(s)+"초";
+  if(s<3600) return Math.round(s/60)+"분";
+  if(s<86400) return (s/3600).toFixed(s<36000?1:0)+"시간";
+  if(s<Y) return Math.round(s/86400)+"일";
+  const y=s/Y;
+  if(y<1e4) return (y<10?y.toFixed(1):Math.round(y).toLocaleString("ko-KR"))+"년";
+  if(y<1e8) return Math.round(y/1e4).toLocaleString("ko-KR")+"만 년";
+  if(y<1.38e10) return Math.round(y/1e8).toLocaleString("ko-KR")+"억 년";
+  return "우주 나이(138억 년) 초과";
+}
+const pct=s=>Math.max(0,Math.min(1,Math.log10(Math.max(s,1))/18))*100;
+
+function renderSim(){
+  const s=state.sim;
+  Object.entries(S).forEach(([k,sel])=>{$(sel).value=s[k]});
+  $("#o-len").textContent=s.len+"자";
+  $("#h-len").textContent=s.len<8?"KISA 기준(8자) 미만":s.len>=12?"긴 비밀번호는 오프라인 크래킹에 가장 효과적인 방어":"KISA 최소 기준 충족";
+  $("#o-cls").textContent=CLS[s.cls-1].l; $("#h-cls").textContent=CLS[s.cls-1].d+" → pwquality minclass="+s.cls;
+  $("#o-deny").textContent=s.deny?s.deny+"회":"잠금 없음";
+  $("#h-deny").textContent=s.deny?`${s.deny}회 실패 시 ${UNLOCK/60}분 잠금 (unlock_time=${UNLOCK})`:"온라인 대입 공격을 막는 장치가 없음";
+  $("#o-rem").textContent=s.rem?"최근 "+s.rem+"개":"제한 없음";
+  $("#h-rem").textContent=s.rem?`이전 비밀번호 ${s.rem}개와 같으면 변경 거부`:"만료 직후 같은 비밀번호로 되돌릴 수 있음";
+  $("#o-max").textContent=s.max?s.max+"일":"만료 없음";
+  $("#h-max").textContent=s.max?`${s.max}일마다 변경, 만료 7일 전 경고`:"PASS_MAX_DAYS 99999 (사실상 무기한)";
+
+  // 공격 시간
+  const N=CLS[s.cls-1].n, space=Math.pow(N,s.len);
+  const onRate=s.deny?s.deny/UNLOCK:ONLINE_RATE;
+  const validity=s.max?s.max*86400:Infinity;
+  const tOnline=space/2/onRate, tDict=DICT/onRate, tOff=space/2/GPU_RATE;
+  const lvl=t=>t<86400?"crit":t<(isFinite(validity)?validity:100*365.25*86400)?"warn":"ok";
+  const rows=[
+   {n:"온라인 무차별 대입 (SSH)",t:tOnline,w:s.deny?`잠금 때문에 15분에 ${s.deny}회만 시도 가능`:`잠금이 없어 초당 약 ${ONLINE_RATE}회 시도`},
+   {n:"온라인 사전 대입 (흔한 비밀번호 1만 개)",t:tDict,w:"사용자가 흔한 비밀번호를 골랐다고 가정. 복잡도 규칙은 영향 없고 잠금만 효과 있음"},
+   {n:"오프라인 해시 크래킹 (shadow 유출)",t:tOff,w:`GPU 1대 sha512crypt 약 ${(GPU_RATE/1e6).toFixed(1)}백만 회/초. 잠금은 효과 없고 길이·종류만 영향`}
+  ];
+  const vl=isFinite(validity)?`<span class="vline" style="left:${pct(validity)}%" title="유효기간 ${s.max}일"></span>`:"";
+  $("#atk").innerHTML=rows.map(r=>{const L=lvl(r.t);return `<div class="atk"><div class="head"><span class="name">${r.n}</span><span class="time ${L}">${dur(r.t)}</span></div>
+    <div class="track"><span class="fill ${L}" style="width:${Math.max(pct(r.t),1.5)}%"></span>${vl}</div><div class="why">${r.w}</div></div>`}).join("");
+  const worst=rows.map(r=>lvl(r.t)).sort((a,b)=>["crit","warn","ok"].indexOf(a)-["crit","warn","ok"].indexOf(b))[0];
+  const ch=$("#chip-sim"); ch.textContent={crit:"위험",warn:"주의",ok:"양호"}[worst]; ch.className="pill "+worst;
+
+  $("#reuse").innerHTML=s.rem
+   ?`재사용 제한 <b>${s.rem}</b>개 + 최소 사용기간 <b>1</b>일이면 같은 비밀번호로 돌아오기까지 최소 <b>${s.rem+1}</b>일이 걸립니다.${s.max?` 유효기간 ${s.max}일 기준으로는 약 <b>${dur((s.rem+1)*s.max*86400)}</b> 동안 새 비밀번호를 써야 합니다.`:""}`
+   :`재사용 제한이 없어 만료되어도 <b>같은 비밀번호</b>로 바로 다시 설정할 수 있습니다. 유효기간 정책이 무력해집니다.`;
+
+  renderCfg(); updateReqSim();
+}
+
+const C=t=>`<span class="c">${esc(t)}</span>`, K=t=>`<span class="k">${esc(t)}</span>`, V=t=>`<span class="v">${esc(t)}</span>`;
+function renderCfg(){
+  const s=state.sim;
+  $("#pre-defs").innerHTML=[
+   C("# /etc/login.defs  —  새로 만드는 계정에 적용됩니다"),
+   C("# 기존 계정: chage -M "+(s.max||99999)+" -m 1 -W 7 <계정>"),
+   `${K("PASS_MAX_DAYS")}   ${V(s.max||99999)}${s.max?"":"   "+C("# 만료 없음")}`,
+   `${K("PASS_MIN_DAYS")}   ${V(1)}`,
+   `${K("PASS_MIN_LEN")}    ${V(s.len)}   ${C("# PAM 사용 시 pwquality minlen 이 우선")}`,
+   `${K("PASS_WARN_AGE")}   ${V(7)}`,
+   `${K("ENCRYPT_METHOD")}  ${V(state.distro==="deb"?"YESCRYPT":"SHA512")}`
+  ].join("\n");
+
+  const deb=state.distro==="deb";
+  const pw=[
+   C("# ── /etc/security/pwquality.conf ──"),
+   `${K("minlen")} = ${V(s.len)}`,
+   `${K("minclass")} = ${V(s.cls)}   ${C("# "+CLS[s.cls-1].d)}`,
+   `${K("dcredit")} = 0`, `${K("ucredit")} = 0`, `${K("lcredit")} = 0`, `${K("ocredit")} = 0   ${C("# 가산점 없이 minlen 을 그대로 적용")}`,
+   `${K("maxrepeat")} = 3`, `${K("dictcheck")} = 1`, `${K("retry")} = 3`, K("enforce_for_root"),
+   "",
+   C("# ── /etc/security/faillock.conf ──"),
+   ...(s.deny?[`${K("deny")} = ${V(s.deny)}`,`${K("unlock_time")} = ${V(UNLOCK)}`,`${K("fail_interval")} = ${V(UNLOCK)}`,K("silent"),C("# even_deny_root")]
+            :[C("# 잠금 임계값 0: pam_faillock 을 쓰지 않음 (KISA U-03 취약)")]),
+   ""
+  ];
+  const F=s.deny, R=s.rem;
+  const hist=R?`password    required      pam_pwhistory.so use_authtok remember=${V(R)} enforce_for_root`:C("# pam_pwhistory 없음: 재사용 제한 0");
+  if(!deb){
+    pw.push(C("# ── /etc/pam.d/system-auth, password-auth 공통 ──"),
+     C("# 권장: authselect select sssd with-faillock --force 후 아래 줄 확인"),
+     ...(F?["auth        required      pam_faillock.so preauth"]:[]),
+     "auth        sufficient    pam_unix.so try_first_pass",
+     ...(F?["auth        [default=die] pam_faillock.so authfail"]:[]),
+     "auth        required      pam_deny.so",
+     ...(F?["account     required      pam_faillock.so"]:[]),
+     "account     required      pam_unix.so",
+     "password    requisite     pam_pwquality.so local_users_only",
+     hist,
+     "password    sufficient    pam_unix.so sha512 shadow try_first_pass use_authtok",
+     "password    required      pam_deny.so");
+  }else{
+    pw.push(C("# ── /etc/pam.d/common-auth ──"),
+     ...(F?["auth    required                    pam_faillock.so preauth"]:[]),
+     "auth    [success=1 default=ignore]  pam_unix.so",
+     ...(F?["auth    [default=die]               pam_faillock.so authfail","auth    sufficient                  pam_faillock.so authsucc"]:[]),
+     "auth    requisite                   pam_deny.so",
+     "auth    required                    pam_permit.so","",
+     C("# ── /etc/pam.d/common-account (추가) ──"),
+     F?"account required                    pam_faillock.so":C("# (잠금 없음)"),"",
+     C("# ── /etc/pam.d/common-password ──"),
+     "password  requisite                   pam_pwquality.so",
+     hist.replace("password    required      ","password  required                    "),
+     "password  [success=1 default=ignore]  pam_unix.so obscure use_authtok try_first_pass yescrypt",
+     "password  requisite                   pam_deny.so",
+     "password  required                    pam_permit.so");
+  }
+  pw.push("",C("# 확인: faillock --user <계정> / pwscore / chage -l <계정>"));
+  $("#pre-pam").innerHTML=pw.join("\n");
+
+  const mat=F?Math.min(3,F):3;
+  $("#pre-ssh").innerHTML=[
+   C("# sshd -t 로 문법 확인 후 systemctl reload sshd"),
+   `${K("PermitRootLogin")}         ${V("no")}   ${C("# KISA U-01")}`,
+   `${K("MaxAuthTries")}            ${V(mat)}   ${C(F?`# 접속 1회당 시도 수, 잠금 임계값(${F}) 이하`:"# 잠금이 없어 연결당 시도만 제한")}`,
+   `${K("PermitEmptyPasswords")}    ${V("no")}`,
+   `${K("PasswordAuthentication")}  ${V("yes")}  ${C("# 키 인증 전환 후 no 권장")}`,
+   `${K("KbdInteractiveAuthentication")} no`,
+   `${K("UsePAM")}                  ${V("yes")}  ${C("# faillock·pwquality 가 적용되려면 필수")}`,
+   `${K("LoginGraceTime")}          ${V(60)}`,
+   `${K("MaxStartups")}             10:30:60`,
+   `${K("ClientAliveInterval")}     ${V(300)}`,
+   `${K("ClientAliveCountMax")}     ${V(2)}    ${C("# 무응답 약 10분 후 종료 (U-54 보완)")}`
+  ].join("\n");
+  $$(".cfg pre .v").forEach(e=>e.classList.add("flash"));
+}
+
+Object.entries(S).forEach(([k,sel])=>$(sel).addEventListener("input",e=>{state.sim[k]=+e.target.value;save();renderSim()}));
+$$("[data-preset]").forEach(b=>b.addEventListener("click",()=>{state.sim={...PRESETS[b.dataset.preset]};save();renderSim()}));
+$("#distro").value=state.distro;
+$("#distro").addEventListener("change",e=>{state.distro=e.target.value;save();renderCfg()});
+$$("[data-copy]").forEach(b=>b.addEventListener("click",()=>{
+  const pre=$("#"+b.dataset.copy), out=$("#cp-"+b.dataset.copy.slice(4));
+  const sel=()=>{const r=document.createRange();r.selectNodeContents(pre);const w=getSelection();w.removeAllRanges();w.addRange(r);out.textContent="선택됨, Ctrl+C"};
+  try{navigator.clipboard.writeText(pre.textContent).then(()=>{out.textContent="복사됨"},sel)}catch(e){sel()}
+  setTimeout(()=>{out.textContent=""},2200);
+}));
+
+/* ───────── 탭 ───────── */
+const PANELS=["req","design","sim"];
+function show(p){
+  if(!PANELS.includes(p))p="req";
+  PANELS.forEach(x=>{$("#p-"+x).hidden=x!==p;const t=$("#tab-"+x);t.setAttribute("aria-selected",x===p);t.tabIndex=x===p?0:-1});
+}
+$$(".tab").forEach(t=>t.addEventListener("click",()=>{location.hash=t.dataset.panel;show(t.dataset.panel)}));
+$(".tabs").addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key))return;const cur=PANELS.findIndex(x=>!$("#p-"+x).hidden);
+  const n=PANELS[(cur+(e.key==="ArrowRight"?1:2))%3];location.hash=n;show(n);$("#tab-"+n).focus()});
+window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
+
+renderReq(); renderMx(); renderEditor(); renderEnv(); renderTools(); renderSim();
+show(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
