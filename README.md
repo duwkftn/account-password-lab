@@ -2,7 +2,7 @@
 
 리눅스 서버 계정·비밀번호 보안 실습용 단일 HTML 앱입니다. `index.html`을 브라우저로 열면 바로 동작합니다.
 
-**▶ 데모:** https://duwkftn.github.io/port/  ·  **직무:** 시스템 보안 · 계정 관리  ·  **형태:** 단일 HTML, 서버·설치 불필요
+**▶ 데모:** https://duwkftn.github.io/account-password-lab/  ·  **직무:** 시스템 보안 · 계정 관리  ·  **형태:** 단일 HTML, 서버·설치 불필요
 
 ![계정·비밀번호 설계 실습실 화면](docs/screenshot.png)
 
